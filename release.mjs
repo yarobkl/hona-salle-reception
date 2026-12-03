@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+const raw=process.argv[2]; if(!raw) throw Error('Indiquer le domaine de production');
+const url=new URL(raw);
+if(url.protocol!=='https:'||url.pathname!=='/'||url.search||url.hash||url.username||url.password||!url.hostname.includes('.')||url.hostname.endsWith('.chatgpt.site')) throw Error('Utiliser la racine HTTPS du domaine public HONA');
+const base=url.origin+'/';
+const index=new URL('./dist/index.html',import.meta.url);
+let html=fs.readFileSync(index,'utf8');
+if(!html.includes('<meta name="robots" content="noindex, nofollow">')) throw Error('Utiliser une copie fraîche du code de prévisualisation');
+html=html.replace('<meta name="robots" content="noindex, nofollow">','<link rel="canonical" href="'+base+'">\n<meta property="og:url" content="'+base+'">').replace('"sameAs":[','"url":"'+base+'","sameAs":[');
+fs.writeFileSync(index,html);
+fs.writeFileSync(new URL('./dist/robots.txt',import.meta.url),'User-agent: *\nAllow: /\nSitemap: '+base+'sitemap.xml\n');
+fs.writeFileSync(new URL('./dist/sitemap.xml',import.meta.url),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+base+'</loc></url></urlset>\n');
